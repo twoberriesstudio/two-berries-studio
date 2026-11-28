@@ -13,7 +13,7 @@ p{margin:0 0 1em;max-width:58ch;color:var(--muto)}a{color:inherit}
 :focus-visible{outline:2px solid var(--blu);outline-offset:3px;border-radius:8px}
 .blu{color:var(--blu)}.rosso{color:var(--rosso)}
 .container{width:min(1180px,calc(100% - 32px));margin:0 auto}
-.section{padding:clamp(56px,9vw,120px) 0}
+.section{padding:clamp(40px,6.5vw,84px) 0}
 .page{padding-top:130px}
 .pagetit{font:400 clamp(3.6rem,12vw,11rem)/.88 var(--serif);letter-spacing:-.02em;margin:0 0 .35em;text-transform:uppercase}
 .piccolo{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muto);font-weight:600}
@@ -205,7 +205,7 @@ background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.2),rgba(255,255,2
 
 /* ===== Aggiunte: home, About, Game, Social ===== */
 .para{font-size:1.05rem;max-width:52ch;margin:0 0 2.2em}
-body[data-polvere] .page{position:relative;z-index:1}
+body[data-polvere] .page,body[data-polvere] main{position:relative;z-index:1}
 #polvere{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 /* lettere di vetro */
 .persona{--c:123,136,255}.persona.v{--c:255,90,114}

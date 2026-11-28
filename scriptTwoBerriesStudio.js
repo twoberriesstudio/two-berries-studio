@@ -4,7 +4,7 @@
 'use strict';
 var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var page = document.body.dataset.page;
-var IG = 'https://www.instagram.com/bobisvalley/', TT = 'https://www.tiktok.com/@two_berries_studio?_r=1&_t=ZN-9BIfDu1Xidi';
+var IG = 'https://www.instagram.com/two_berries_studio/', TT = 'https://www.tiktok.com/@two_berries_studio?_r=1&_t=ZN-9BIfDu1Xidi';
 var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
 /* ---------- 1. Navbar e footer ---------- */
@@ -182,11 +182,6 @@ if (canvas && window.THREE) {
   crown.position.set(0, .98, .1);
   var G = new THREE.Group(); blu.position.set(-.56, .04, -.2); rosso.position.set(.56, -.06, .3); G.add(blu, rosso, crown); S.add(G);
 
-  // Pulviscolo in sospensione
-  var N = 260, pa = new Float32Array(N * 3);
-  for (var n = 0; n < N; n++) { pa[n * 3] = (Math.random() - .5) * 20; pa[n * 3 + 1] = (Math.random() - .5) * 11; pa[n * 3 + 2] = -7 + Math.random() * 9; }
-  var pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pa, 3));
-  var dust = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffffff, size: .035, transparent: true, opacity: .55, sizeAttenuation: true })); S.add(dust);
 
   var wrap = document.querySelector('.hero-wrap'), on = true, running = false, prog = 0, ps = 0, rx = 0, ry = 0, t0 = performance.now();
   function readScroll() { prog = clamp(scrollY / (wrap.offsetHeight - innerHeight), 0, 1); wrap.style.setProperty('--p', prog.toFixed(3)); }
@@ -209,7 +204,6 @@ if (canvas && window.THREE) {
     crown.position.y = .98 + s * .4; crown.scale.setScalar(clamp(1 - s * 2.4, .0001, 1)); crown.rotation.z = Math.sin(t * .9) * .03;
     leaves[0].rotation.z = .2 + Math.sin(t * 1.4) * .035; leaves[1].rotation.z = -.2 - Math.sin(t * 1.4 + .6) * .035;
     bluIn.rotation.set(t * .25, t * .35, 0); rosIn.rotation.set(-t * .2, -t * .3, 0);
-    dust.rotation.y = t * .02 + mouse.nx * .08; dust.position.y = ps * 2 + Math.sin(t * .3) * .2;
     canvas.style.opacity = 1 - clamp((ps - .8) * 5, 0, 1);
     T.R.render(S, T.C); moveLetters(now);
     if (!reduced) requestAnimationFrame(loop); else running = false;
@@ -341,6 +335,11 @@ if (box && window.THREE) {
 /* ---------- Puntini bianchi sullo sfondo (About, Prodotti, Social) ---------- */
 if (document.body.hasAttribute('data-polvere')) {
   var pv = document.createElement('canvas'); pv.id = 'polvere'; pv.setAttribute('aria-hidden', 'true'); document.body.insertBefore(pv, document.body.firstChild);
+  if (page === 'home') {   /* nella home le particelle restano solo nell'hero: spariscono quando scorri più in basso */
+    var hw = document.querySelector('.hero-wrap');
+    var fadeDust = function () { var o = 1 - (scrollY - (hw.offsetHeight - innerHeight)) / (innerHeight * .6); pv.style.opacity = clamp(o, 0, 1); };
+    addEventListener('scroll', fadeDust, { passive: true }); addEventListener('resize', fadeDust); fadeDust();
+  }
   var pc = pv.getContext('2d'), dots = [], dpr = Math.min(devicePixelRatio || 1, 2), pw = 0, ph = 0;
   function rs() { pw = innerWidth; ph = innerHeight; pv.width = pw * dpr; pv.height = ph * dpr; pc.setTransform(dpr, 0, 0, dpr, 0, 0); }
   rs(); addEventListener('resize', rs);
