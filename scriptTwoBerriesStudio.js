@@ -25,7 +25,7 @@ document.body.insertBefore(header, document.body.firstChild);
 var footer = document.createElement('footer');
 footer.className = 'footer';
 footer.innerHTML = '<div class="container"><div class="footer-top"><a class="marchio" href="index.html"><img src="logo-bacche.png" alt="">Two Berries Studio</a>' +
- '<nav aria-label="Link del footer"><a href="#">Privacy</a><a href="#">Contatti</a><a href="' + IG + '" target="_blank" rel="noopener">Instagram</a>' +
+ '<nav aria-label="Link del footer"><a href="privacy.html">Privacy</a><a href="contatti.html">Contatti</a><a href="' + IG + '" target="_blank" rel="noopener">Instagram</a>' +
  '<a href="' + TT + '" target="_blank" rel="noopener">TikTok</a></nav></div>' +
  '<div class="footer-row"><p>&copy; ' + new Date().getFullYear() + ' Two Berries Studio</p><p>Gianluca \\ Vanessa</p></div></div>';
 document.body.appendChild(footer);

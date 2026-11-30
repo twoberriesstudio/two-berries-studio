@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it"><head><title>Contatti – Two Berries Studio</title><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#050507"><meta name="description" content="Scrivi a Two Berries Studio: email, modulo di contatto e social."><link rel="icon" href="logo-bacche.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@400;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styleTwoBerriesStudio.css"><script src="scriptTwoBerriesStudio.js" defer></script></head>
+<body data-page="contatti" data-polvere><main class="page" id="contenuto">
+<section class="section container" style="padding-top:20px">
+  <p class="piccolo">Contatti</p>
+  <h1 class="pagetit ridotto">Scrivici</h1>
+  <p class="scrub ridotto">Domande, idee, segnalazioni di bug o richieste sui nostri giochi e sul merch: ci fa piacere leggerti.</p>
+</section>
+<section class="section container" style="padding-top:0" aria-labelledby="modulo">
+  <div class="contatti-grid">
+    <article class="glass contatti-box g">
+      <h2 id="modulo">Modulo di contatto</h2>
+      <form class="modulo" action="https://formspree.io/f/mrpqvoqj" method="POST">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" type="text" autocomplete="name" required maxlength="80">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
+        <label for="oggetto">Argomento</label>
+        <select id="oggetto" name="oggetto">
+          <option>Informazioni generali</option>
+          <option>Segnalazione bug nel gioco</option>
+          <option>Merch</option>
+          <option>Collaborazioni e stampa</option>
+          <option>Privacy e dati personali</option>
+        </select>
+        <label for="messaggio">Messaggio</label>
+        <textarea id="messaggio" name="messaggio" rows="6" required maxlength="3000"></textarea>
+        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+        <input type="hidden" name="_subject" value="Nuovo messaggio dal sito Two Berries Studio">
+        <label class="spunta"><input type="checkbox" name="privacy" required> Ho letto l'<a href="privacy.html">informativa sulla privacy</a> e accetto che i miei dati siano usati per rispondere.</label>
+        <button class="btn-semplice" type="submit">Invia il messaggio</button>
+      </form>
+    </article>
+    <aside class="contatti-lato">
+      <article class="glass contatti-box v">
+        <p class="piccolo">Email</p>
+        <h3>twoberriesstudio@gmail.com</h3>
+        <p><a class="link-sub" href="mailto:twoberriesstudio@gmail.com">Scrivi un'email</a></p>
+        <p class="nota">Rispondiamo appena possibile, di solito entro qualche giorno.</p>
+      </article>
+      <article class="glass contatti-box g">
+        <p class="piccolo">Social</p>
+        <p><a class="link-sub" href="https://www.instagram.com/two_berries_studio/" target="_blank" rel="noopener">Instagram ↗</a></p>
+        <p><a class="link-sub" href="https://www.tiktok.com/@two_berries_studio" target="_blank" rel="noopener">TikTok ↗</a></p>
+      </article>
+      <article class="glass contatti-box v">
+        <p class="piccolo">Dove siamo</p>
+        <p>Provincia di Rovigo, Veneto, Italia.</p>
+      </article>
+    </aside>
+  </div>
+</section>
+</main></body></html>
