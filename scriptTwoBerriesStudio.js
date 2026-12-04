@@ -243,7 +243,7 @@ if (trk) {
   trk.addEventListener('click', function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
 }
 
-/* ---------- 6. Felpa 3D, costruita dal disegno dello studio ---------- */
+/* ---------- 6. Felpa 3D (modello vero, con ricami e lacci) ---------- */
 var box = document.getElementById('felpa3d');
 function felpaFallback() {   // se il 3D non parte, mostra il disegno piatto con gli stessi pulsanti
   var im = document.createElement('img'); im.className = 'fb'; im.alt = 'Disegno della felpa nera'; im.src = (window.FELPA || {}).fronte || 'felpa-fronte.png'; box.appendChild(im);
@@ -259,53 +259,78 @@ if (box && window.THREE) {
     var d = new THREE.DirectionalLight(l[4], l[3]); d.position.set(l[0], l[1], l[2]); H.S.add(d);
   });
   var hood = new THREE.Group(); H.S.add(hood);
-  function img(src, cb) { var i = new Image(); i.onload = function () { cb(i); }; i.src = src; return i; }
-  var FP = window.FELPA || {};
-  img(FP.fronte || 'felpa-fronte.png', function (fi) { img(FP.retro || 'felpa-retro.png', function (bi) {
-    try { build(fi, bi); } catch (err) { console.error(err); if (cv.parentNode) cv.parentNode.removeChild(cv); felpaFallback(); }
-  }); });
+  var FM = window.FELPA3D;
+  function toFallback(err) { if (err) console.error(err); if (cv.parentNode) cv.parentNode.removeChild(cv); felpaFallback(); }
+  function img(src, cb) { var i = new Image(); i.onload = function () { cb(i); }; i.onerror = function () { toFallback(new Error('immagine non caricata')); }; i.src = src; }
 
-  function build(fi, bi) {
-    var FP2 = window.FELPA || {}, GX = FP2.gx || 120, GY = FP2.gy || 126, W = GX + 1, WD = FP2.wd || 4.2, HT = FP2.ht || 4.22, ZB = FP2.zb, ZF = FP2.zf;
-    var c = document.createElement('canvas'); c.width = W; c.height = GY + 1;
-    var cx = c.getContext('2d'); cx.drawImage(fi, 0, 0, W, GY + 1);
-    var px = cx.getImageData(0, 0, W, GY + 1).data, n = W * (GY + 1), d = new Float32Array(n), ins = new Uint8Array(n);
-    for (var i = 0; i < n; i++) { ins[i] = px[i * 4 + 3] > 128 ? 1 : 0; d[i] = ins[i] ? 1e3 : 0; }
-    function at(x, y) { return x < 0 || y < 0 || x >= W || y > GY ? 0 : d[y * W + x]; }
-    for (var y = 0; y <= GY; y++) for (var x = 0; x < W; x++) d[y * W + x] = Math.min(d[y * W + x], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.41, at(x + 1, y - 1) + 1.41);
-    for (y = GY; y >= 0; y--) for (x = W - 1; x >= 0; x--) d[y * W + x] = Math.min(d[y * W + x], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.41, at(x - 1, y + 1) + 1.41);
-    for (var it = 0; it < 3; it++) { var e = d.slice(); for (y = 1; y < GY; y++) for (x = 1; x < W - 1; x++) if (ins[y * W + x]) d[y * W + x] = (e[y * W + x] * 4 + e[y * W + x - 1] + e[y * W + x + 1] + e[(y - 1) * W + x] + e[(y + 1) * W + x]) / 8; }
+  /* Modello vero della felpa: posizioni, UV e triangoli sono salvati a piani di byte con differenze successive e compressi (zlib) */
+  function decodeFelpa(u8, M) {
+    var n = M.n, t = M.t, o = 0, k, i, cur;
+    function plane(cnt) { var p = [u8.subarray(o, o + cnt), u8.subarray(o + cnt, o + 2 * cnt)]; o += 2 * cnt; return p; }
+    var pp = plane(3 * n), pu = plane(2 * n), pi = plane(3 * t);
+    var pos = new Float32Array(3 * n), uv = new Float32Array(2 * n), idx = new Uint16Array(3 * t);
+    for (k = 0; k < 3; k++) { cur = 0; for (i = 0; i < n; i++) { cur = (cur + (pp[0][k * n + i] | pp[1][k * n + i] << 8)) & 65535; pos[3 * i + k] = M.c[k] + ((cur << 16) >> 16) / 32767 * M.h[k]; } }
+    for (k = 0; k < 2; k++) { cur = 0; for (i = 0; i < n; i++) { cur = (cur + (pu[0][k * n + i] | pu[1][k * n + i] << 8)) & 65535; uv[2 * i + k] = cur / 65535 * M.uvs[k]; } }
+    cur = 0; for (i = 0; i < 3 * t; i++) { cur = (cur + (pi[0][i] | pi[1][i] << 8)) & 65535; idx[i] = cur; }
+    return { pos: pos, uv: uv, idx: idx };
+  }
+  /*END decodeFelpa*/
 
-    // Texture: disegno + grana del tessuto
-    var tf = new THREE.CanvasTexture(fi), tb = new THREE.CanvasTexture(bi); tf.encoding = tb.encoding = THREE.sRGBEncoding;
-    tf.anisotropy = tb.anisotropy = 8;
-    var fw = fi.width, fh = fi.height, bc = document.createElement('canvas'); bc.width = fw / 2; bc.height = fh / 2;
-    var bg = bc.getContext('2d'), id = bg.createImageData(bc.width, bc.height);
-    for (var p = 0; p < id.data.length; p += 4) { var q = p / 4, xx = q % bc.width, yy = (q / bc.width) | 0;
-      var v = 128 + Math.sin(xx * 1.9) * Math.sin(yy * 1.9) * 38 + (Math.random() - .5) * 60; id.data[p] = id.data[p + 1] = id.data[p + 2] = v; id.data[p + 3] = 255; }
-    bg.putImageData(id, 0, 0); var bump = new THREE.CanvasTexture(bc);
+  if (!FM || !window.DecompressionStream) toFallback(new Error('modello 3D non disponibile'));
+  else {
+    var bin = atob(FM.m), raw = new Uint8Array(bin.length);
+    for (var bi0 = 0; bi0 < bin.length; bi0++) raw[bi0] = bin.charCodeAt(bi0);
+    new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(function (ab) {
+      img(FM.df, function (fi) { img(FM.db, function (bi) {
+        try { build(decodeFelpa(new Uint8Array(ab), FM), fi, bi); } catch (err) { toFallback(err); }
+      }); });
+    }).catch(toFallback);
+  }
 
-    function sheet(sign, tex) {
-      var pos = [], uv = [], ind = [];
-      for (var j = 0; j <= GY; j++) for (var i2 = 0; i2 <= GX; i2++) {
-        var u = i2 / GX, v2 = 1 - j / GY, x2 = (u - .5) * WD, y2 = (v2 - .5) * HT, k = j * W + i2, zm = (ZB[j] + ZF[j]) / 2, z = zm;
-        if (ins[k]) {   // spessore dal profilo laterale del modello: dietro il cappuccio sporge, il busto è più sottile
-          var t = Math.min(d[k] / 22, 1), prof = Math.sqrt(1 - (1 - t) * (1 - t)), arm = 1 - .5 * clamp((Math.abs(u - .5) - .27) / .07, 0, 1);
-          z = zm + ((sign > 0 ? ZF[j] : ZB[j]) - zm) * prof * arm + sign * prof * (.02 * Math.sin(y2 * 3.3 + x2 * 1.7) + .018 * Math.sin(x2 * 6.1 - y2 * 1.2));
-        }
-        pos.push(x2, y2, z); uv.push(sign > 0 ? u : 1 - u, v2);
-      }
-      for (j = 0; j < GY; j++) for (i2 = 0; i2 < GX; i2++) {
-        var a = j * W + i2, b = a + 1, c2 = a + W, e2 = c2 + 1;
-        if (!(ins[a] || ins[b] || ins[c2] || ins[e2])) continue;
-        if (sign > 0) ind.push(a, c2, b, b, c2, e2); else ind.push(a, b, c2, b, e2, c2);
-      }
+  function build(D, fi, bi) {
+    var n = FM.n, t = FM.t, pos = D.pos, idx = D.idx;
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(D.uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals();
+
+    // Tessuto nero con una leggera grana (rilievo), ripetuta sulle UV del modello
+    var bc = document.createElement('canvas'); bc.width = bc.height = 128;
+    var bg = bc.getContext('2d'), id = bg.createImageData(128, 128);
+    for (var p = 0; p < id.data.length; p += 4) { var q = p / 4, xx = q % 128, yy = (q / 128) | 0;
+      var v = 128 + Math.sin(xx * Math.PI / 8) * Math.sin(yy * Math.PI / 8) * 40 + (Math.random() - .5) * 50; id.data[p] = id.data[p + 1] = id.data[p + 2] = v; id.data[p + 3] = 255; }
+    bg.putImageData(id, 0, 0);
+    var bump = new THREE.CanvasTexture(bc); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(40, 40);
+    var fabric = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x18181c, roughness: .9, metalness: 0, bumpMap: bump, bumpScale: .7, envMapIntensity: .6, side: THREE.DoubleSide }));
+
+    // Ricami bianchi: proiettati dal davanti e dal dietro, solo sui triangoli rivolti verso chi guarda
+    var DC = FM.dec, nr = geo.attributes.normal.array;
+    function tex(i) { var tx = new THREE.Texture(i); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 8; tx.needsUpdate = true; return tx; }
+    function decal(sgn, tx) {
+      var du = new Float32Array(2 * n), sel = [], j;
+      for (j = 0; j < n; j++) { du[2 * j] = (pos[3 * j] * sgn - DC[0]) / (DC[1] - DC[0]); du[2 * j + 1] = (pos[3 * j + 1] - DC[2]) / (DC[3] - DC[2]); }
+      for (j = 0; j < t; j++) { var a = idx[3 * j], b = idx[3 * j + 1], c = idx[3 * j + 2];
+        if ((nr[3 * a + 2] + nr[3 * b + 2] + nr[3 * c + 2]) * sgn > .45) sel.push(a, b, c); }
       var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      g.setIndex(ind); g.computeVertexNormals();
-      return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, bumpMap: bump, bumpScale: 1.1, roughness: .86, metalness: 0, alphaTest: .5, envMapIntensity: .6 }));
+      g.setAttribute('position', geo.attributes.position); g.setAttribute('normal', geo.attributes.normal); g.setAttribute('uv', new THREE.BufferAttribute(du, 2)); g.setIndex(sel);
+      var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        color: 0xf2f2f5, roughness: .72, metalness: 0, envMapIntensity: .5, side: THREE.DoubleSide }));
+      m.renderOrder = 2; return m;
     }
-    hood.add(sheet(1, tf), sheet(-1, tb));
+    var model = new THREE.Group(); model.add(fabric, decal(1, tex(fi)), decal(-1, tex(bi)));
+
+    // Lacci bianchi con il puntale, appoggiati sul petto
+    var cordMat = new THREE.MeshStandardMaterial({ color: 0xf1f1f4, roughness: .62, envMapIntensity: .5 });
+    var tipMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd6, roughness: .35, metalness: .5, envMapIntensity: .8 });
+    FM.laces.forEach(function (pts) {
+      var vs = pts.map(function (pt) { return new THREE.Vector3(pt[0], pt[1], pt[2]); }), e = vs[vs.length - 1];
+      model.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vs), 30, .0075, 8, false), cordMat));
+      var tip = new THREE.Mesh(new THREE.CylinderGeometry(.0095, .0095, .05, 10), tipMat); tip.position.set(e.x, e.y - .02, e.z); model.add(tip);
+    });
+
+    // Centrato sull'asse di rotazione e portato alla stessa altezza della vecchia felpa
+    model.position.set(-FM.c[0], -FM.c[1], -FM.c[2]);
+    var wrap = new THREE.Group(); wrap.add(model); wrap.scale.setScalar(4.25 / (2 * FM.h[1]));
+    hood.add(wrap);
   }
   var dragging = false, lastX = 0, vel = 0, ang = -.4, hold = 0, vis = false;
   box.addEventListener('pointerdown', function (e) { dragging = true; hold = null; lastX = e.clientX; box.setPointerCapture(e.pointerId); });
