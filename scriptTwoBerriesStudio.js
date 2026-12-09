@@ -4,7 +4,7 @@
 'use strict';
 var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var page = document.body.dataset.page;
-var IG = 'https://www.instagram.com/two_berries_studio/', TT = 'https://www.tiktok.com/@two_berries_studio?_r=1&_t=ZN-9BIfDu1Xidi';
+var IG = 'https://www.instagram.com/two_berries_studio/', TT = 'https://www.tiktok.com/@two_berries_studio?_r=1&_t=ZN-9BIfDu1Xidi', YT = 'https://www.youtube.com/@twoberriesstudio';
 var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
 /* ---------- 1. Navbar e footer ---------- */
@@ -20,13 +20,15 @@ header.innerHTML = '<div class="header-inner"><a class="brand" href="index.html"
  '<div class="has-sub"><a href="socialMedia.html"' + cur('social') + '>Social Media</a>' +
  '<button class="sub-toggle" type="button" aria-expanded="false" aria-label="Mostra i social">▾</button>' +
  '<ul class="submenu glass"><li><a href="' + IG + '" target="_blank" rel="noopener">Instagram</a></li>' +
- '<li><a href="' + TT + '" target="_blank" rel="noopener">TikTok</a></li></ul></div></nav></div>';
+ '<li><a href="' + TT + '" target="_blank" rel="noopener">TikTok</a></li>' +
+ '<li><a href="' + YT + '" target="_blank" rel="noopener">YouTube</a></li></ul></div></nav></div>';
 document.body.insertBefore(header, document.body.firstChild);
 var footer = document.createElement('footer');
 footer.className = 'footer';
 footer.innerHTML = '<div class="container"><div class="footer-top"><a class="marchio" href="index.html"><img src="logo-bacche.png" alt="">Two Berries Studio</a>' +
  '<nav aria-label="Link del footer"><a href="privacy.html">Privacy</a><a href="contatti.html">Contatti</a><a href="' + IG + '" target="_blank" rel="noopener">Instagram</a>' +
- '<a href="' + TT + '" target="_blank" rel="noopener">TikTok</a></nav></div>' +
+ '<a href="' + TT + '" target="_blank" rel="noopener">TikTok</a>' +
+ '<a href="' + YT + '" target="_blank" rel="noopener">YouTube</a></nav></div>' +
  '<div class="footer-row"><p>&copy; ' + new Date().getFullYear() + ' Two Berries Studio</p><p>Gianluca \\ Vanessa</p></div></div>';
 document.body.appendChild(footer);
 var toggle = header.querySelector('.nav-toggle'), menu = header.querySelector('#menu'),
