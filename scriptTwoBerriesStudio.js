@@ -169,17 +169,27 @@ if (canvas && window.THREE) {
   function readScroll() { prog = clamp(scrollY / (wrap.offsetHeight - innerHeight), 0, 1); wrap.style.setProperty('--p', prog.toFixed(3)); }
   addEventListener('scroll', readScroll, { passive: true }); readScroll();
   new IntersectionObserver(function (e) { on = e[0].isIntersecting; if (on && !running) loop(performance.now()); }).observe(wrap);
-  function ease(x) { return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x) * Math.cos(x * 12); }
+  function ease(x) { return x >= 1 ? 1 : Math.min(1.06, 1 - Math.pow(2, -10 * x) * Math.cos(x * 12)); }
+  var HW = 2 * 10 * Math.tan(15 * Math.PI / 180), head = document.querySelector('.site-header'), riga1 = document.querySelector('.r1');
+  var fitScale = .6, fitY = 1;
+  function layoutLogo() {            // il marchio sta tra il menu e il titolo, senza finire sotto la barra
+    var ch = canvas.clientHeight || innerHeight, upx = HW / ch;
+    var top = (head ? head.getBoundingClientRect().bottom : 70) + 16, bot = (riga1 ? riga1.getBoundingClientRect().top : ch * .5) - 10;
+    var avail = Math.max(bot - top, 80);
+    fitScale = Math.min(innerWidth < 700 ? .5 : .66, avail * upx / 2.7 / 1.1);
+    fitY = (ch / 2 - (top + bot) / 2) * upx;
+  }
   function loop(now) {
     if (!on) { running = false; return; }
     running = true;
-    var t = (now - t0) / 1000, kk = reduced ? 1 : ease(Math.min(t / 2, 1)), narrow = innerWidth < 700 ? .5 : .66;
+    layoutLogo();
+    var t = (now - t0) / 1000, kk = reduced ? 1 : ease(Math.min(t / 2, 1));
     ps += (prog - ps) * .14;
     var s = ps * ps * (3 - 2 * ps);
     ry += (mouse.nx * .55 - ry) * .05; rx += (mouse.ny * .3 - rx) * .05;
     G.rotation.set(rx, ry + s * 2.2, Math.sin(t * .5) * .04);
-    G.position.set(0, (1 - s) * (innerWidth < 700 ? 1.2 : 1.12) + Math.sin(t * 1.1) * .08, s * 3);
-    G.scale.setScalar(kk * narrow * (1 + s * .8));
+    G.position.set(0, fitY * (1 - s) + Math.sin(t * 1.1) * .08, s * 3);
+    G.scale.setScalar(kk * fitScale * (1 + s * .8));
     leftR.position.x = leftR.userData.home.x - s * 3.6; rightR.position.x = rightR.userData.home.x + s * 3.6;
     leftR.position.y = leftR.userData.home.y + Math.sin(t * 1.1 + 1.4) * .03; rightR.position.y = rightR.userData.home.y + Math.sin(t * 1.1) * .03;
     crown.position.y = crown.userData.home.y + s * .4; crown.scale.setScalar(clamp(1 - s * 2.4, .0001, 1)); crown.rotation.z = Math.sin(t * .9) * .03;
